@@ -3,14 +3,14 @@ import time
 class HierarchicalMemory:
     """
     Version 3: Hierarchical Memory Tier Architecture.
-    Manages text data streams separated into explicit cognitive abstraction layers[cite: 69, 70, 71].
+    Manages text data streams separated into explicit cognitive abstraction layers.
     """
     def __init__(self):
         # Initialize the lists exactly inside the constructor
-        self.raw_memory = []       # Ephemeral input stream log [cite: 71]
-        self.working_memory = []   # Active short-term operational context [cite: 71]
-        self.summary_memory = []   # Abstracted/Summarized context blocks [cite: 71]
-        self.long_term_memory = [] # Consolidated permanent values/rules [cite: 71]
+        self.raw_memory = []       # Ephemeral input stream log
+        self.working_memory = []   # Active short-term operational context
+        self.summary_memory = []   # Abstracted/Summarized context blocks
+        self.long_term_memory = [] # Consolidated permanent values/rules
 
     def add_memory(self, text: str, importance: float = 0.5, utility: float = 0.5, metadata: dict = None):
         """

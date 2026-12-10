@@ -1,5 +1,5 @@
-from sentence_transformers import SentenceTransformer
 import numpy as np
+from compactpy._embeddings import DEFAULT_EMBEDDING_MODEL, get_embedding_model
 from compactpy.token_utils import calculate_savings
 
 class SemanticCompressor:
@@ -7,9 +7,9 @@ class SemanticCompressor:
     v2: Version 2: Semantic Compression Engine.
     Filters out semantically redundant text items based on an embedding similarity threshold.'''
 
-    def __init__(self, threshold: float = 0.75, model_name: str='all-MiniLM-L6-v2'):
+    def __init__(self, threshold: float = 0.75, model_name: str = DEFAULT_EMBEDDING_MODEL):
         self.threshold = threshold
-        self.model = SentenceTransformer(model_name)
+        self.model = get_embedding_model(model_name)
 
     @staticmethod
     def _cosine_similarity(v1: np.ndarray, v2: np.ndarray) -> float:

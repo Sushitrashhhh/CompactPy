@@ -3,12 +3,19 @@
 An intelligent, multi-evolutionary hierarchical memory and context compression framework designed to optimize LLM prompt footprints and eliminate token bloat in RAG pipelines.
 
 [![PyPI Version](https://img.shields.io/pypi/v/compactpy.svg)](https://pypi.org/project/compactpy/)
+[![GitHub Actions CI](https://github.com/Sushitrashhhh/CompactPy/actions/workflows/ci.yml/badge.svg)](https://github.com/Sushitrashhhh/CompactPy/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 [![GitHub](https://img.shields.io/badge/github-Sushitrashhhh%2FCompactPy-blue)](https://github.com/Sushitrashhhh/CompactPy)
 
 ---
 
-## 🚀 The Core Problem
+## � Motivation
+
+This project was born out of practical challenges in building complex, agentic RAG systems for MLOps. When multiple agents collaborate to resolve an engineering ticket, they generate a massive stream of context: command outputs, API responses, code snippets, and conversational loops. Feeding this raw history into an LLM for the next reasoning step is inefficient and expensive. CompactPy was created to intelligently compress this stream, identifying and preserving critical information while discarding noise, ultimately making agentic systems more efficient, affordable, and scalable.
+
+---
+
+## �🚀 The Core Problem
 
 Large Language Models have finite, expensive context windows. Storing raw, repetitive conversational history, system clutter, and loose narrative prose directly in the prompt window leads to massive API billing inflation, elevated system latency, and model confusion due to key context dilution.
 
@@ -37,12 +44,12 @@ Isolates text strings into explicit cognitive abstraction layers based on real-w
 * `working_memory`: Active short-term operational buffers available for immediate context retrieval.
 * `long_term_memory`: High-value project parameters and user rules that never decay.
 
-### 4. Memory Scoring Engine (`compactpy.scoring`)
+### 4. Memory Scoring Engine (`compactpy.memory.scoring`)
 
 Memories are evaluated dynamically using a custom, long-horizon linear performance formula:
 
 ```math
-Score = 0.4 × Importance + 0.3 × Utility + 0.2 × Recency + 0.1 × Frequency
+Score = 0.4 × Importance + 0.3 × Utility + 0.2 × Frequency + 0.1 × Recency
 ```
 
 High-scoring nodes are promoted straight to Long-Term Memory, medium nodes stay in Working storage, and low-scoring noise is automatically evicted to prevent token bloat.
@@ -77,6 +84,57 @@ Install the production framework directly from PyPI:
 pip install compactpy
 ```
 
+Optional feature groups:
+
+| Extra | Adds | For |
+| --- | --- | --- |
+| `compactpy[ml]` | scikit-learn | `compactpy.ml` clustering / ranking |
+| `compactpy[lingua]` | llmlingua | LLMLingua-2 prompt compression (`compactpy.compressors.lingua`) |
+| `compactpy[models]` | transformers, accelerate | KV-cache compression for local models (`compactpy.models`) |
+| `compactpy[quant]` | bitsandbytes | LLM.int8() / NF4 weight quantization (CUDA) |
+| `compactpy[bench]` | datasets | Benchmark harness with WikiText-2 perplexity (`compactpy.bench`) |
+| `compactpy[all]` | all of the above | |
+
+---
+
+## 🧩 Model-Level Compression (optional, for locally run models)
+
+Everything above shrinks the **prompt text** you send to an LLM API. The features below act *inside* a local
+Hugging Face model instead. They do not reduce API tokens, but they let a local model hold more RAG context or
+agent memory in the same GPU memory. The design and the reasons for each choice are in
+[reports/CompactPy model compression techniques.md](reports/CompactPy%20model%20compression%20techniques.md).
+
+```python
+from compactpy.models import load_causal_lm, cache_kwarg
+from compactpy.models.kv import KIVICache, SinkWindowCache
+from compactpy.bench import compare, Variant
+
+model, tok = load_causal_lm("Qwen/Qwen3-0.6B")             # SDPA attention, fp16 on T4 / bf16 on Ampere+
+inputs = tok("Summarise the incident log:", return_tensors="pt").to(model.device)
+
+# KIVI 2-bit KV cache: keys per-channel, values per-token, group 32, last 128 tokens kept in full precision
+out = model.generate(**inputs, max_new_tokens=128, **{cache_kwarg(model): KIVICache(nbits=2)})
+
+# Side-by-side: weights MB, peak VRAM, tokens/s, KV-cache MB, WikiText-2 perplexity delta
+compare(Variant("fp16", model), Variant("KIVI-2", model, cache_factory=lambda: KIVICache(nbits=2)), tokenizer=tok)
+```
+
+* **`KIVICache`** implements [KIVI](https://arxiv.org/abs/2402.02750) as described in the paper (keys per-channel,
+  values per-token, append-only). This differs from `transformers.QuantizedCache`, which quantizes keys and values
+  the same way and re-quantizes the whole cache. It is pure PyTorch, so it saves memory but is slower than an fp16
+  cache.
+* **`SinkWindowCache`** keeps the first tokens plus a recent window ([StreamingLLM](https://arxiv.org/abs/2309.17453)),
+  so KV memory stays bounded. Tokens keep their original positions, as in NVIDIA kvpress's default, so the total length
+  must stay within the model's context.
+* **`load_causal_lm(..., quantization="int8" | "nf4")`** loads LLM.int8() or NF4 weights through bitsandbytes.
+* **`compactpy.models.env.environment_report()`** shows the GPU, its compute capability and which SDPA kernels run.
+  On a T4, FlashAttention is not available.
+
+GPU tests and benchmarks run on Google Colab with
+[notebooks/compactpy_gpu_tests.ipynb](notebooks/compactpy_gpu_tests.ipynb). Run `python bin/make_colab_zip.py`,
+upload `dist/compactpy-src.zip` to `/content`, then run all cells. Locally, `pytest` runs the CPU suite.
+GPU-marked tests skip without CUDA, and `slow` tests need `RUN_SLOW=1`.
+
 ---
 
 ## 💻 Quickstart: End-to-End Pipeline
@@ -85,7 +143,7 @@ Here is how to run the complete automated ingestion, scoring, and query-aware co
 
 ```python
 from compactpy.memory import HierarchicalMemory
-from compactpy.scoring import MemoryScoringEngine
+from compactpy.memory.scoring import MemoryScoringEngine
 from compactpy.graph_memory import GraphMemorySystem
 from compactpy.compressors.attention import AttentionAwareCompressor
 

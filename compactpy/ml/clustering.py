@@ -1,14 +1,15 @@
 import numpy as np
 from sklearn.cluster import KMeans, DBSCAN
-from sentence_transformers import SentenceTransformer
+
+from compactpy._embeddings import DEFAULT_EMBEDDING_MODEL, get_embedding_model
 
 class MemoryClusteringEngine:
-    def __init__(self, embedding_model_name: str = "all-MiniLM-L6-v2"):
+    def __init__(self, embedding_model_name: str = DEFAULT_EMBEDDING_MODEL):
         """
         Initializes the Phase 2 Machine Learning Clustering Engine using
         SentenceTransformers and scikit-learn clustering algorithms.
         """
-        self.model = SentenceTransformer(embedding_model_name)
+        self.model = get_embedding_model(embedding_model_name)
 
     def _get_embeddings(self, texts: list[str]) -> np.ndarray:
         """Converts raw context text arrays into normalized dense vectors."""

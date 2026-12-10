@@ -26,5 +26,6 @@ class DeduplicationEngine:
         original_text = " ".join(text)
         deduplicated_str = " ".join(deduplicated)
         report = calculate_savings(original_text, deduplicated_str)
+        report["duplicates_found"] = len(text) - len(deduplicated)
         
         return deduplicated, report

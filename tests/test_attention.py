@@ -49,16 +49,21 @@ def test_compression_with_budget(compressor):
         "feline": np.array([0.8, 0.2, 0.1]),
     }
     
-    # Mock the model's encode method
-    def mock_encode(texts):
-        if isinstance(texts, list):
-            return np.array([mock_embeddings[t] for t in texts])
-        return mock_embeddings[texts]
-        
-    compressor.model.encode = mock_encode
+    # Mock model. Replace `compressor.model` on this instance instead of patching
+    # `encode` in place: the SentenceTransformer is shared process-wide, so an
+    # in-place patch would leak into every other test.
+    class MockModel:
+        def encode(self, texts, **kwargs):  # accepts convert_to_numpy=True like the real API
+            if isinstance(texts, list):
+                return np.array([mock_embeddings[t] for t in texts])
+            return mock_embeddings[texts]
 
-    # Token budget allows for the query and the most similar document
-    token_budget = len(query.split()) + len(documents[0].split())
+    compressor.model = MockModel()
+
+    # Budget (in tiktoken tokens, as the compressor counts) fits the query plus
+    # the most similar document only.
+    from compactpy.token_utils import count_tokens
+    token_budget = count_tokens(query) + count_tokens(documents[0])
     
     compressed_text, report = compressor.compress(documents, query, token_budget)
     

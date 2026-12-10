@@ -5,7 +5,7 @@ class MemoryScoringEngine:
     ver4: memory scoring engine that evaluates memory items based on importance, utility, frequency, and recency. 
     '''
 
-    def __init__(self, w_imp:float=0.4, w_util:float=0.3, w_freq:float=0.2, w_rec:float=0.2):
+    def __init__(self, w_imp:float=0.4, w_util:float=0.3, w_freq:float=0.2, w_rec:float=0.1):
         self.w_imp = w_imp
         self.w_util = w_util
         self.w_freq = w_freq

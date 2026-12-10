@@ -4,16 +4,16 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "compactpy"
-version = "1.0.0"
+version = "1.0.1"
 authors = [
     { name = "Priyankar Majumdar" }
 ]
 description = "An intelligent, hierarchical context compression framework for LLM memory systems."
 readme = "README.md"
+license = { file = "LICENSE" }
 requires-python = ">=3.12"
 classifiers = [
     "Programming Language :: Python :: 3",
-    "License :: OSI Approved :: MIT License",
     "Operating System :: OS Independent",
     "Topic :: Scientific/Engineering :: Artificial Intelligence"
 ]
@@ -24,9 +24,47 @@ dependencies = [
     "numpy>=1.26.4"
 ]
 
+[project.optional-dependencies]
+# Optional feature groups. The core install (above) already brings torch and
+# transformers in transitively through sentence-transformers; these extras only
+# add packages that are genuinely new.
+ml = [
+    "scikit-learn>=1.3",          # compactpy.ml clustering / ranking
+]
+models = [
+    "transformers>=5.0.0",        # compactpy.models: local Hugging Face LMs, KV caches
+    "accelerate>=1.0.0",
+]
+quant = [
+    "compactpy[models]",
+    "bitsandbytes>=0.45.0",       # LLM.int8() / NF4 weight quantization (CUDA)
+]
+lingua = [
+    "llmlingua>=0.2.2",           # LLMLingua-2 token-classification prompt compression
+]
+bench = [
+    "compactpy[models]",
+    "datasets>=3.0.0",            # WikiText-2 perplexity
+]
+all = [
+    "compactpy[ml,models,quant,lingua,bench]",
+]
+test = [
+    "pytest>=7.0.0",
+    "pytest-cov>=3.0.0",
+    "tox>=4.0.0",
+]
+
 [tool.setuptools.packages.find]
 where = ["."]
 include = ["compactpy*"]
 
 [tool.setuptools]
 include-package-data = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "gpu: needs a CUDA GPU (skipped automatically when none is available)",
+    "slow: downloads models/datasets or runs long; set RUN_SLOW=1 to enable",
+]

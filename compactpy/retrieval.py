@@ -5,7 +5,8 @@ import re
 from collections import Counter
 
 import numpy as np
-from sentence_transformers import SentenceTransformer
+
+from compactpy._embeddings import DEFAULT_EMBEDDING_MODEL, get_embedding_model
 
 
 class BM25RetrievalEngine:
@@ -81,9 +82,9 @@ class BM25RetrievalEngine:
 
 
 class HybridRetrievalEngine:
-    def __init__(self, embedding_model_name: str = "all-MiniLM-L6-v2", k1: float = 1.2, b: float = 0.75):
+    def __init__(self, embedding_model_name: str = DEFAULT_EMBEDDING_MODEL, k1: float = 1.2, b: float = 0.75):
         self.sparse_engine = BM25RetrievalEngine(k1=k1, b=b)
-        self.dense_model = SentenceTransformer(embedding_model_name)
+        self.dense_model = get_embedding_model(embedding_model_name)
 
     def _calculate_dense_scores(self, query: str, corpus: list[str]) -> np.ndarray:
         query_embedding = self.dense_model.encode(query, convert_to_numpy=True)

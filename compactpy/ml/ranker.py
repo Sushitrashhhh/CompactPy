@@ -1,14 +1,15 @@
 import numpy as np
 from sklearn.ensemble import RandomForestRegressor
-from sentence_transformers import SentenceTransformer
+
+from compactpy._embeddings import DEFAULT_EMBEDDING_MODEL, get_embedding_model
 
 class MemoryRankingEngine:
-    def __init__(self, embedding_model_name: str = "all-MiniLM-L6-v2"):
+    def __init__(self, embedding_model_name: str = DEFAULT_EMBEDDING_MODEL):
         """
         Initializes the Phase 2 ML-driven feature engineering and ranking system.
         Replaces hardcoded scoring heuristics with a trained regressor.
         """
-        self.similarity_model = SentenceTransformer(embedding_model_name)
+        self.similarity_model = get_embedding_model(embedding_model_name)
         # Random Forest handles non-linear interactions between statistical weights cleanly
         self.model = RandomForestRegressor(n_estimators=50, random_state=42)
         self.is_trained = False

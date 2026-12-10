@@ -37,4 +37,3 @@ class RelationshipExtractor:
                         target = self._normalize_entity(parts[1])
                         if source and target:
                             triplets.append((source, kw, target))
-        return triplets
